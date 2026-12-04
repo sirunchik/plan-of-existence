@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.poe.app.PoeApp
 import com.poe.app.data.model.categoryLabel
+import com.poe.app.ui.CenteredContent
+import com.poe.app.ui.isLandscape
 import com.poe.app.ui.onboarding.ALLERGENS
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,6 +52,7 @@ fun SettingsScreen(onReset: () -> Unit) {
     val container = (context.applicationContext as PoeApp).container
     val vm: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(container))
     val settings by vm.settings.collectAsState()
+    val stores by vm.stores.collectAsState()
 
     var budgetText by remember(settings.budget) { mutableStateOf(settings.budget.toInt().toString()) }
     var periodText by remember(settings.periodDays) { mutableStateOf(settings.periodDays.toString()) }
@@ -70,13 +73,14 @@ fun SettingsScreen(onReset: () -> Unit) {
         kcalChild = (kcalChildText.toIntOrNull() ?: settings.kcalChild).coerceIn(800, 5000)
     )
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    CenteredContent(maxWidth = if (isLandscape()) 720.dp else 600.dp) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         Text("Настройки", style = MaterialTheme.typography.headlineSmall)
 
         vm.message?.let {
@@ -155,7 +159,7 @@ fun SettingsScreen(onReset: () -> Unit) {
                     onExpandedChange = { storeMenuExpanded = it }
                 ) {
                     OutlinedTextField(
-                        value = vm.stores.firstOrNull { it.id == settings.storeId }?.name ?: settings.storeId,
+                        value = stores.firstOrNull { it.id == settings.storeId }?.name ?: settings.storeId,
                         onValueChange = {},
                         readOnly = true,
                         label = { Text("Магазин") },
@@ -166,7 +170,7 @@ fun SettingsScreen(onReset: () -> Unit) {
                         expanded = storeMenuExpanded,
                         onDismissRequest = { storeMenuExpanded = false }
                     ) {
-                        vm.stores.forEach { store ->
+                        stores.forEach { store ->
                             DropdownMenuItem(
                                 text = { Text("${store.name} (коэф. ${store.coef})") },
                                 onClick = {
@@ -281,6 +285,7 @@ fun SettingsScreen(onReset: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(16.dp))
+        }
     }
 
     if (showResetDialog) {

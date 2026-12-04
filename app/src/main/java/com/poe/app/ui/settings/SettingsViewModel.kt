@@ -20,16 +20,12 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     val settings: StateFlow<UserSettings> = container.prefs.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserSettings())
 
-    var stores by mutableStateOf<List<StoreEntity>>(emptyList())
-        private set
+    val stores: StateFlow<List<StoreEntity>> = container.db.storeDao().observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     var busy by mutableStateOf(false)
         private set
     var message by mutableStateOf<String?>(null)
-
-    init {
-        viewModelScope.launch { stores = container.db.storeDao().getAll() }
-    }
 
     fun save(newSettings: UserSettings) {
         viewModelScope.launch {

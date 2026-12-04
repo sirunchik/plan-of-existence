@@ -1,6 +1,15 @@
 package com.poe.app.ui.onboarding
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -10,18 +19,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -31,10 +44,11 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,71 +57,101 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.poe.app.PoeApp
 import com.poe.app.data.model.categoryLabel
+import com.poe.app.ui.isLandscape
 
 private val STEP_TITLES = listOf(
     "Бюджет", "Период", "Сколько человек?", "Приёмы пищи", "Исключения", "Магазин"
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OnboardingScreen(onFinished: () -> Unit) {
     val context = LocalContext.current
     val container = (context.applicationContext as PoeApp).container
     val vm: OnboardingViewModel = viewModel(factory = OnboardingViewModel.factory(container))
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp)
-    ) {
-        Text("Plan of Existence", style = MaterialTheme.typography.headlineSmall)
-        Text(
-            "Шаг ${vm.step + 1} из 6 — ${STEP_TITLES[vm.step]}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(8.dp))
-        LinearProgressIndicator(
-            progress = { (vm.step + 1) / 6f },
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(16.dp))
+    val progress by animateFloatAsState(
+        targetValue = (vm.step + 1) / 6f,
+        animationSpec = tween(400),
+        label = "stepProgress"
+    )
 
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .widthIn(max = if (isLandscape()) 560.dp else 600.dp)
+                .fillMaxWidth()
+                .fillMaxSize()
+                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            when (vm.step) {
-                0 -> BudgetStep(vm)
-                1 -> PeriodStep(vm)
-                2 -> PersonsStep(vm)
-                3 -> MealsStep(vm)
-                4 -> ExclusionsStep(vm)
-                5 -> StoreStep(vm)
-            }
-            vm.error?.let {
-                Spacer(Modifier.height(12.dp))
-                Text(it, color = MaterialTheme.colorScheme.error)
-            }
-        }
+            Text("Plan of Existence", style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Шаг ${vm.step + 1} из 6 — ${STEP_TITLES[vm.step]}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(10.dp))
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().height(6.dp)
+            )
+            Spacer(Modifier.height(16.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            OutlinedButton(onClick = { vm.back() }, enabled = vm.step > 0 && !vm.generating) {
-                Text("Назад")
-            }
-            if (vm.step < 5) {
-                Button(onClick = { vm.next() }) { Text("Далее") }
-            } else {
-                Button(onClick = { vm.finish(onFinished) }, enabled = !vm.generating) {
-                    if (vm.generating) {
-                        CircularProgressIndicator(modifier = Modifier.width(20.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(8.dp))
+            AnimatedContent(
+                targetState = vm.step,
+                modifier = Modifier.weight(1f),
+                transitionSpec = {
+                    if (targetState > initialState) {
+                        (slideInHorizontally(tween(300)) { it / 3 } + fadeIn(tween(300))) togetherWith
+                                (slideOutHorizontally(tween(300)) { -it / 3 } + fadeOut(tween(300)))
+                    } else {
+                        (slideInHorizontally(tween(300)) { -it / 3 } + fadeIn(tween(300))) togetherWith
+                                (slideOutHorizontally(tween(300)) { it / 3 } + fadeOut(tween(300)))
                     }
-                    Text("Составить план")
+                },
+                label = "stepTransition"
+            ) { step ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    when (step) {
+                        0 -> BudgetStep(vm)
+                        1 -> PeriodStep(vm)
+                        2 -> PersonsStep(vm)
+                        3 -> MealsStep(vm)
+                        4 -> ExclusionsStep(vm)
+                        5 -> StoreStep(vm)
+                    }
+                    vm.error?.let {
+                        Spacer(Modifier.height(12.dp))
+                        Text(it, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                OutlinedButton(onClick = { vm.back() }, enabled = vm.step > 0 && !vm.generating) {
+                    Text("Назад")
+                }
+                if (vm.step < 5) {
+                    Button(onClick = { vm.next() }) { Text("Далее") }
+                } else {
+                    Button(onClick = { vm.finish(onFinished) }, enabled = !vm.generating) {
+                        if (vm.generating) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text("Составить план")
+                    }
                 }
             }
         }
@@ -116,7 +160,10 @@ fun OnboardingScreen(onFinished: () -> Unit) {
 
 @Composable
 private fun BudgetStep(vm: OnboardingViewModel) {
-    Text("Сколько вы готовы потратить на продукты за весь период?", style = MaterialTheme.typography.bodyLarge)
+    Text(
+        "Сколько вы готовы потратить на продукты за весь период?",
+        style = MaterialTheme.typography.bodyLarge
+    )
     Spacer(Modifier.height(12.dp))
     OutlinedTextField(
         value = vm.budgetText,
@@ -137,7 +184,10 @@ private fun PeriodStep(vm: OnboardingViewModel) {
             FilterChip(
                 selected = vm.periodDays == days,
                 onClick = { vm.periodDays = days },
-                label = { Text(label) }
+                label = { Text(label) },
+                leadingIcon = if (vm.periodDays == days) {
+                    { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                } else null
             )
         }
     }
@@ -163,7 +213,11 @@ private fun PeriodStep(vm: OnboardingViewModel) {
 
 @Composable
 private fun PersonsStep(vm: OnboardingViewModel) {
-    Text("Нормы калорий можно изменить позже в настройках.", style = MaterialTheme.typography.bodyMedium)
+    Text(
+        "Нормы калорий можно изменить позже в настройках.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
     Spacer(Modifier.height(12.dp))
     PersonCounter("Взрослые (~2200 ккал/день)", vm.adults) { vm.adults = it }
     Spacer(Modifier.height(8.dp))
@@ -172,14 +226,19 @@ private fun PersonsStep(vm: OnboardingViewModel) {
 
 @Composable
 private fun PersonCounter(label: String, value: Int, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text(label, modifier = Modifier.weight(1f))
-        IconButton(onClick = { if (value > 0) onChange(value - 1) }) {
-            Icon(Icons.Filled.Remove, contentDescription = "Меньше")
-        }
-        Text("$value", style = MaterialTheme.typography.titleMedium)
-        IconButton(onClick = { onChange(value + 1) }) {
-            Icon(Icons.Filled.Add, contentDescription = "Больше")
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+        ) {
+            Text(label, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
+            IconButton(onClick = { if (value > 0) onChange(value - 1) }) {
+                Icon(Icons.Filled.Remove, contentDescription = "Меньше")
+            }
+            Text("$value", style = MaterialTheme.typography.titleMedium)
+            IconButton(onClick = { onChange(value + 1) }) {
+                Icon(Icons.Filled.Add, contentDescription = "Больше")
+            }
         }
     }
 }
@@ -187,17 +246,19 @@ private fun PersonCounter(label: String, value: Int, onChange: (Int) -> Unit) {
 @Composable
 private fun MealsStep(vm: OnboardingViewModel) {
     listOf("breakfast", "lunch", "dinner", "snack").forEach { cat ->
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Checkbox(
-                checked = cat in vm.meals,
-                onCheckedChange = { checked ->
-                    vm.meals = if (checked) vm.meals + cat else vm.meals - cat
-                }
-            )
-            Text(categoryLabel(cat))
+        Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Checkbox(
+                    checked = cat in vm.meals,
+                    onCheckedChange = { checked ->
+                        vm.meals = if (checked) vm.meals + cat else vm.meals - cat
+                    }
+                )
+                Text(categoryLabel(cat), style = MaterialTheme.typography.bodyLarge)
+            }
         }
     }
 }
@@ -256,20 +317,46 @@ private fun ExclusionsStep(vm: OnboardingViewModel) {
 
 @Composable
 private fun StoreStep(vm: OnboardingViewModel) {
-    Text("Цены будут считаться с коэффициентом выбранной сети.", style = MaterialTheme.typography.bodyMedium)
+    val stores by vm.stores.collectAsState()
+    Text(
+        "Цены будут считаться с коэффициентом выбранной сети.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
     Spacer(Modifier.height(8.dp))
-    vm.stores.forEach { store ->
+    if (stores.isEmpty()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+            horizontalArrangement = Arrangement.Center
         ) {
-            RadioButton(selected = vm.storeId == store.id, onClick = { vm.storeId = store.id })
-            Column {
-                Text(store.name)
-                Text(
-                    "коэф. ${store.coef}" + if (store.note.isNotBlank()) " — ${store.note}" else "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(10.dp))
+            Text("Загружаем список магазинов…")
+        }
+    }
+    stores.forEach { store ->
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            colors = if (vm.storeId == store.id) CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer
+            ) else CardDefaults.cardColors()
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(store.name, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "коэф. ${store.coef}" + if (store.note.isNotBlank()) " — ${store.note}" else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                androidx.compose.material3.RadioButton(
+                    selected = vm.storeId == store.id,
+                    onClick = { vm.storeId = store.id }
                 )
             }
         }

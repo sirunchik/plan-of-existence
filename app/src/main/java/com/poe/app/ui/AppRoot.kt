@@ -1,5 +1,10 @@
 package com.poe.app.ui
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -85,7 +90,19 @@ fun AppRoot() {
                 NavHost(
                     navController = nav,
                     startDestination = if (onboardingDone == true) "home" else "onboarding",
-                    modifier = Modifier.padding(padding)
+                    modifier = Modifier.padding(padding),
+                    enterTransition = {
+                        slideInHorizontally(tween(300)) { it / 4 } + fadeIn(tween(300))
+                    },
+                    exitTransition = {
+                        slideOutHorizontally(tween(300)) { -it / 4 } + fadeOut(tween(300))
+                    },
+                    popEnterTransition = {
+                        slideInHorizontally(tween(300)) { -it / 4 } + fadeIn(tween(300))
+                    },
+                    popExitTransition = {
+                        slideOutHorizontally(tween(300)) { it / 4 } + fadeOut(tween(300))
+                    }
                 ) {
                     composable("onboarding") {
                         OnboardingScreen(onFinished = {

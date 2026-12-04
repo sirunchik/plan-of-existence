@@ -10,6 +10,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.poe.app.AppContainer
 import com.poe.app.data.model.StoreEntity
 import com.poe.app.data.prefs.UserSettings
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -53,8 +56,11 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
     var vegOnly by mutableStateOf(false)
     var budgetOnly by mutableStateOf(false)
 
-    // Шаг 6: магазин
-    var stores by mutableStateOf<List<StoreEntity>>(emptyList())
+    // Шаг 6: магазин — подписываемся на Flow, чтобы список появился,
+    // как только сидер закончит загрузку базы из assets
+    val stores: StateFlow<List<StoreEntity>> = container.db.storeDao().observeAll()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     var storeId by mutableStateOf("pyaterochka")
 
     var generating by mutableStateOf(false)
@@ -63,9 +69,10 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            stores = container.db.storeDao().getAll()
-            if (stores.isNotEmpty() && stores.none { it.id == storeId }) {
-                storeId = stores.first().id
+            stores.collect { list ->
+                if (list.isNotEmpty() && list.none { it.id == storeId }) {
+                    storeId = list.first().id
+                }
             }
         }
     }
@@ -98,7 +105,7 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
         1 -> if (periodDays == -1) validateCustomDates() else null
         2 -> if (adults + kids <= 0) "Укажите хотя бы одного человека" else null
         3 -> if (meals.isEmpty()) "Выберите хотя бы один приём пищи" else null
-        5 -> if (stores.isEmpty()) "Список магазинов ещё загружается…" else null
+        5 -> if (stores.value.isEmpty()) "Список магазинов ещё загружается…" else null
         else -> null
     }
 

@@ -1,6 +1,9 @@
 package com.poe.app.ui.shopping
 
 import android.content.Intent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +12,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
@@ -25,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -112,12 +118,14 @@ fun ShoppingListScreen() {
             }
         }
     ) { padding ->
-        LazyColumn(
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 320.dp),
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -142,7 +150,7 @@ fun ShoppingListScreen() {
 
             val grouped = plan.shopping.groupBy { it.category }
             grouped.forEach { (category, items) ->
-                item {
+                item(span = { GridItemSpan(maxLineSpan) }) {
                     Text(
                         productCategoryLabel(category),
                         style = MaterialTheme.typography.titleSmall,
@@ -156,14 +164,25 @@ fun ShoppingListScreen() {
                     }
                 }
             }
-            item { Box(Modifier.padding(bottom = 72.dp)) }
+            item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.padding(bottom = 72.dp)) }
         }
     }
 }
 
 @Composable
 private fun ShoppingRow(item: ShoppingItem, checked: Boolean, onToggle: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    val textColor by animateColorAsState(
+        targetValue = if (checked) MaterialTheme.colorScheme.onSurfaceVariant
+        else MaterialTheme.colorScheme.onSurface,
+        animationSpec = tween(250),
+        label = "checkedColor"
+    )
+    val alpha by animateFloatAsState(
+        targetValue = if (checked) 0.6f else 1f,
+        animationSpec = tween(250),
+        label = "checkedAlpha"
+    )
+    Card(modifier = Modifier.fillMaxWidth().alpha(alpha)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -173,8 +192,7 @@ private fun ShoppingRow(item: ShoppingItem, checked: Boolean, onToggle: () -> Un
                 Text(
                     item.name,
                     textDecoration = if (checked) TextDecoration.LineThrough else null,
-                    color = if (checked) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.onSurface
+                    color = textColor
                 )
                 Text(
                     "${item.packs} уп. × ${formatGrams(item.packSize)} " +

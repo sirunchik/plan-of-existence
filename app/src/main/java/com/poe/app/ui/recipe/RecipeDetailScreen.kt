@@ -35,6 +35,7 @@ import com.poe.app.data.model.RecipeEntity
 import com.poe.app.data.model.categoryLabel
 import com.poe.app.ui.formatGrams
 import com.poe.app.ui.formatRub
+import com.poe.app.ui.isLandscape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,34 +79,51 @@ fun RecipeDetailScreen(recipeId: String, onBack: () -> Unit) {
                 AssistChip(onClick = {}, label = { Text("${r.timeMin} мин") })
             }
 
-            Text("КБЖУ на порцию", style = MaterialTheme.typography.titleSmall)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                NutriCell("Ккал", "${r.kcal.toInt()}")
-                NutriCell("Белки", "${"%.1f".format(r.protein)} г")
-                NutriCell("Жиры", "${"%.1f".format(r.fat)} г")
-                NutriCell("Углеводы", "${"%.1f".format(r.carbs)} г")
-            }
-            Text(
-                "Себестоимость порции: ${formatRub(r.costRub)}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            HorizontalDivider()
-            Text("Ингредиенты", style = MaterialTheme.typography.titleSmall)
-            r.ingredients.forEach { ing ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(ing.name, modifier = Modifier.weight(1f))
+            val ingredientsBlock: @Composable () -> Unit = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("КБЖУ на порцию", style = MaterialTheme.typography.titleSmall)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        NutriCell("Ккал", "${r.kcal.toInt()}")
+                        NutriCell("Белки", "${"%.1f".format(r.protein)} г")
+                        NutriCell("Жиры", "${"%.1f".format(r.fat)} г")
+                        NutriCell("Углеводы", "${"%.1f".format(r.carbs)} г")
+                    }
                     Text(
-                        formatGrams(ing.g),
+                        "Себестоимость порции: ${formatRub(r.costRub)}",
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    HorizontalDivider()
+                    Text("Ингредиенты", style = MaterialTheme.typography.titleSmall)
+                    r.ingredients.forEach { ing ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(ing.name, modifier = Modifier.weight(1f))
+                            Text(
+                                formatGrams(ing.g),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+            val stepsBlock: @Composable () -> Unit = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Приготовление", style = MaterialTheme.typography.titleSmall)
+                    Text(r.steps, style = MaterialTheme.typography.bodyLarge)
                 }
             }
 
-            HorizontalDivider()
-            Text("Приготовление", style = MaterialTheme.typography.titleSmall)
-            Text(r.steps, style = MaterialTheme.typography.bodyLarge)
+            if (isLandscape()) {
+                // В альбомной ориентации — две колонки: ингредиенты слева, шаги справа
+                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Box(Modifier.weight(1f)) { ingredientsBlock() }
+                    Box(Modifier.weight(1f)) { stepsBlock() }
+                }
+            } else {
+                ingredientsBlock()
+                HorizontalDivider()
+                stepsBlock()
+            }
             Spacer(Modifier.height(24.dp))
         }
     }
