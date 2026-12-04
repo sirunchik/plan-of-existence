@@ -56,7 +56,10 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
     var vegOnly by mutableStateOf(false)
     var budgetOnly by mutableStateOf(false)
 
-    // Шаг 6: магазин — подписываемся на Flow, чтобы список появился,
+    // Шаг 6: кухонные инструменты
+    var equipment by mutableStateOf(com.poe.app.data.model.DEFAULT_EQUIPMENT)
+
+    // Шаг 7: магазин — подписываемся на Flow, чтобы список появился,
     // как только сидер закончит загрузку базы из assets
     val stores: StateFlow<List<StoreEntity>> = container.db.storeDao().observeAll()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -79,7 +82,7 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
 
     fun next() {
         error = validateStep(step)
-        if (error == null && step < 5) step++
+        if (error == null && step < 6) step++
     }
 
     fun back() {
@@ -105,7 +108,7 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
         1 -> if (periodDays == -1) validateCustomDates() else null
         2 -> if (adults + kids <= 0) "Укажите хотя бы одного человека" else null
         3 -> if (meals.isEmpty()) "Выберите хотя бы один приём пищи" else null
-        5 -> if (stores.value.isEmpty()) "Список магазинов ещё загружается…" else null
+        6 -> if (stores.value.isEmpty()) "Список магазинов ещё загружается…" else null
         else -> null
     }
 
@@ -133,7 +136,7 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun finish(onDone: () -> Unit) {
-        error = validateStep(5)
+        error = validateStep(6)
         if (error != null) return
         generating = true
         viewModelScope.launch {
@@ -156,6 +159,7 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
                 excludedProducts = excludedProducts.toSet(),
                 vegOnly = vegOnly,
                 budgetOnly = budgetOnly,
+                equipment = equipment,
                 storeId = storeId,
                 kcalAdult = container.prefs.current().kcalAdult,
                 kcalChild = container.prefs.current().kcalChild,

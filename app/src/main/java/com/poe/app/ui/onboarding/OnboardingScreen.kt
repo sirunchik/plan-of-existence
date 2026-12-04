@@ -56,11 +56,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.poe.app.PoeApp
+import com.poe.app.data.model.EQUIPMENT_CATALOG
 import com.poe.app.data.model.categoryLabel
 import com.poe.app.ui.isLandscape
 
 private val STEP_TITLES = listOf(
-    "Бюджет", "Период", "Сколько человек?", "Приёмы пищи", "Исключения", "Магазин"
+    "Бюджет", "Период", "Сколько человек?", "Приёмы пищи", "Исключения", "Инструменты", "Магазин"
 )
 
 @Composable
@@ -70,7 +71,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     val vm: OnboardingViewModel = viewModel(factory = OnboardingViewModel.factory(container))
 
     val progress by animateFloatAsState(
-        targetValue = (vm.step + 1) / 6f,
+        targetValue = (vm.step + 1) / 7f,
         animationSpec = tween(400),
         label = "stepProgress"
     )
@@ -86,7 +87,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
             Text("Plan of Existence", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Шаг ${vm.step + 1} из 6 — ${STEP_TITLES[vm.step]}",
+                "Шаг ${vm.step + 1} из 7 — ${STEP_TITLES[vm.step]}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -122,7 +123,8 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                         2 -> PersonsStep(vm)
                         3 -> MealsStep(vm)
                         4 -> ExclusionsStep(vm)
-                        5 -> StoreStep(vm)
+                        5 -> EquipmentStep(vm)
+                        6 -> StoreStep(vm)
                     }
                     vm.error?.let {
                         Spacer(Modifier.height(12.dp))
@@ -138,7 +140,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                 OutlinedButton(onClick = { vm.back() }, enabled = vm.step > 0 && !vm.generating) {
                     Text("Назад")
                 }
-                if (vm.step < 5) {
+                if (vm.step < 6) {
                     Button(onClick = { vm.next() }) { Text("Далее") }
                 } else {
                     Button(onClick = { vm.finish(onFinished) }, enabled = !vm.generating) {
@@ -312,6 +314,32 @@ private fun ExclusionsStep(vm: OnboardingViewModel) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text("Только бюджетные блюда", modifier = Modifier.weight(1f))
         Switch(checked = vm.budgetOnly, onCheckedChange = { vm.budgetOnly = it })
+    }
+}
+
+@Composable
+private fun EquipmentStep(vm: OnboardingViewModel) {
+    Text(
+        "Отметьте, что есть на вашей кухне — рецепты с недоступной техникой исключим.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Spacer(Modifier.height(8.dp))
+    EQUIPMENT_CATALOG.forEach { eq ->
+        Card(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Checkbox(
+                    checked = eq.id in vm.equipment,
+                    onCheckedChange = { checked ->
+                        vm.equipment = if (checked) vm.equipment + eq.id else vm.equipment - eq.id
+                    }
+                )
+                Text(eq.label, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
     }
 }
 

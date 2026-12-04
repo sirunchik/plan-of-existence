@@ -29,6 +29,7 @@ data class UserSettings(
     val excludedProducts: Set<String> = emptySet(),
     val vegOnly: Boolean = false,
     val budgetOnly: Boolean = false,
+    val equipment: Set<String> = com.poe.app.data.model.DEFAULT_EQUIPMENT,
     val storeId: String = "pyaterochka",
     val kcalAdult: Int = 2200,
     val kcalChild: Int = 1600,
@@ -54,6 +55,7 @@ class UserPrefs(private val context: Context) {
         val excludedProducts = stringSetPreferencesKey("excluded_products")
         val vegOnly = booleanPreferencesKey("veg_only")
         val budgetOnly = booleanPreferencesKey("budget_only")
+        val equipment = stringSetPreferencesKey("equipment")
         val storeId = stringPreferencesKey("store_id")
         val kcalAdult = intPreferencesKey("kcal_adult")
         val kcalChild = intPreferencesKey("kcal_child")
@@ -75,6 +77,7 @@ class UserPrefs(private val context: Context) {
             excludedProducts = p[K.excludedProducts] ?: emptySet(),
             vegOnly = p[K.vegOnly] ?: false,
             budgetOnly = p[K.budgetOnly] ?: false,
+            equipment = p[K.equipment] ?: com.poe.app.data.model.DEFAULT_EQUIPMENT,
             storeId = p[K.storeId] ?: "pyaterochka",
             kcalAdult = p[K.kcalAdult] ?: 2200,
             kcalChild = p[K.kcalChild] ?: 1600,
@@ -99,6 +102,7 @@ class UserPrefs(private val context: Context) {
             p[K.excludedProducts] = s.excludedProducts
             p[K.vegOnly] = s.vegOnly
             p[K.budgetOnly] = s.budgetOnly
+            p[K.equipment] = s.equipment
             p[K.storeId] = s.storeId
             p[K.kcalAdult] = s.kcalAdult
             p[K.kcalChild] = s.kcalChild

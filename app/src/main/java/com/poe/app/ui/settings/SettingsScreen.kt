@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.poe.app.PoeApp
+import com.poe.app.data.model.EQUIPMENT_CATALOG
 import com.poe.app.data.model.categoryLabel
 import com.poe.app.ui.CenteredContent
 import com.poe.app.ui.isLandscape
@@ -151,6 +152,19 @@ fun SettingsScreen(onReset: () -> Unit) {
                             }
                         )
                         Text(label)
+                    }
+                }
+                Text("Кухонные инструменты", style = MaterialTheme.typography.labelLarge)
+                EQUIPMENT_CATALOG.forEach { eq ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = eq.id in settings.equipment,
+                            onCheckedChange = { checked ->
+                                val e = if (checked) settings.equipment + eq.id else settings.equipment - eq.id
+                                vm.save(settings.copy(equipment = e))
+                            }
+                        )
+                        Text(eq.label)
                     }
                 }
 

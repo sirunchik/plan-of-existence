@@ -176,6 +176,8 @@ class Planner(private val db: AppDatabase) {
             // переключатели
             if (s.vegOnly && "vegetarian" !in r.tags) return@filter false
             if (s.budgetOnly && "budget" !in r.tags) return@filter false
+            // оборудование: всё необходимое должно быть на кухне
+            if (!com.poe.app.data.model.requiredEquipment(r).all { it in s.equipment }) return@filter false
             true
         }
     }

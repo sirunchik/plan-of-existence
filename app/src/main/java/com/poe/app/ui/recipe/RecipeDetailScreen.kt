@@ -20,6 +20,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -33,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.poe.app.PoeApp
 import com.poe.app.data.model.RecipeEntity
 import com.poe.app.data.model.categoryLabel
+import com.poe.app.data.model.equipmentLabel
+import com.poe.app.data.model.requiredEquipment
 import com.poe.app.ui.formatGrams
 import com.poe.app.ui.formatRub
 import com.poe.app.ui.isLandscape
@@ -79,6 +82,16 @@ fun RecipeDetailScreen(recipeId: String, onBack: () -> Unit) {
                 AssistChip(onClick = {}, label = { Text("${r.timeMin} мин") })
             }
 
+            val equipment = requiredEquipment(r)
+            if (equipment.isNotEmpty()) {
+                Text("Понадобится", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    equipment.forEach { eq ->
+                        AssistChip(onClick = {}, label = { Text(equipmentLabel(eq)) })
+                    }
+                }
+            }
+
             val ingredientsBlock: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("КБЖУ на порцию", style = MaterialTheme.typography.titleSmall)
@@ -110,6 +123,20 @@ fun RecipeDetailScreen(recipeId: String, onBack: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Приготовление", style = MaterialTheme.typography.titleSmall)
                     Text(r.steps, style = MaterialTheme.typography.bodyLarge)
+                    OutlinedButton(
+                        onClick = {
+                            val query = android.net.Uri.encode("рецепт ${r.name} пошагово")
+                            context.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://www.google.com/search?q=$query")
+                                )
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Подробный рецепт в интернете")
+                    }
                 }
             }
 
