@@ -20,6 +20,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
@@ -87,6 +88,26 @@ fun SettingsScreen(onReset: () -> Unit) {
         vm.message?.let {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Text(it, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.primary)
+            }
+        }
+
+        // --- Оформление ---
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Оформление", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        "system" to "Как в системе",
+                        "light" to "Светлая",
+                        "dark" to "Тёмная"
+                    ).forEach { (mode, label) ->
+                        FilterChip(
+                            selected = settings.themeMode == mode,
+                            onClick = { vm.save(settings.copy(themeMode = mode)) },
+                            label = { Text(label) }
+                        )
+                    }
+                }
             }
         }
 

@@ -14,96 +14,81 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Фирменная палитра: свежая зелень + тёплый янтарный акцент
-private val GreenPrimary = Color(0xFF006B3F)
-private val GreenOnPrimary = Color(0xFFFFFFFF)
-private val GreenContainer = Color(0xFF9CF6C0)
-private val GreenOnContainer = Color(0xFF00210F)
-private val LeafSecondary = Color(0xFF4B6355)
-private val LeafOnSecondary = Color(0xFFFFFFFF)
-private val LeafContainer = Color(0xFFCEE9D8)
-private val LeafOnContainer = Color(0xFF072018)
-private val AmberTertiary = Color(0xFF7A5900)
-private val AmberContainer = Color(0xFFFFDF9E)
-private val AmberOnContainer = Color(0xFF261A00)
-
-private val DarkPrimary = Color(0xFF80DAA5)
-private val DarkOnPrimary = Color(0xFF003921)
-private val DarkPrimaryContainer = Color(0xFF00522F)
-private val DarkOnPrimaryContainer = Color(0xFF9CF6C0)
-private val DarkSecondary = Color(0xFFB2CCBD)
-private val DarkOnSecondary = Color(0xFF1E352A)
-private val DarkSecondaryContainer = Color(0xFF344C3F)
-private val DarkOnSecondaryContainer = Color(0xFFCEE9D8)
-private val DarkTertiary = Color(0xFFEAC34E)
-private val DarkTertiaryContainer = Color(0xFF5C4300)
-private val DarkOnTertiaryContainer = Color(0xFFFFDF9E)
+// Палитра по бренд-референсам Plan of Existence
+val BrandGreen = Color(0xFF4CAF6E)
+val BrandForest = Color(0xFF1F4D3A)
+val BrandCream = Color(0xFFFAF3E3)
+val BrandOrange = Color(0xFFF2A65A)
+val BrandInk = Color(0xFF2E2E2E)
 
 private val LightColors = lightColorScheme(
-    primary = GreenPrimary,
-    onPrimary = GreenOnPrimary,
-    primaryContainer = GreenContainer,
-    onPrimaryContainer = GreenOnContainer,
-    secondary = LeafSecondary,
-    onSecondary = LeafOnSecondary,
-    secondaryContainer = LeafContainer,
-    onSecondaryContainer = LeafOnContainer,
-    tertiary = AmberTertiary,
+    primary = BrandGreen,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFDDF2E3),
+    onPrimaryContainer = BrandForest,
+    secondary = BrandForest,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE3EFE7),
+    onSecondaryContainer = BrandForest,
+    tertiary = BrandOrange,
     onTertiary = Color.White,
-    tertiaryContainer = AmberContainer,
-    onTertiaryContainer = AmberOnContainer,
-    background = Color(0xFFF7FAF5),
-    onBackground = Color(0xFF181D19),
-    surface = Color(0xFFF7FAF5),
-    onSurface = Color(0xFF181D19),
-    surfaceVariant = Color(0xFFDCE5DD),
-    onSurfaceVariant = Color(0xFF414943),
-    surfaceContainerLow = Color(0xFFF1F5F0),
-    surfaceContainer = Color(0xFFEBEFE9),
-    surfaceContainerHigh = Color(0xFFE5EAE3),
-    outline = Color(0xFF717972),
-    outlineVariant = Color(0xFFC0C9C1),
+    tertiaryContainer = Color(0xFFFCEBD8),
+    onTertiaryContainer = Color(0xFF6B3F0E),
+    background = BrandCream,
+    onBackground = BrandInk,
+    surface = BrandCream,
+    onSurface = BrandInk,
+    surfaceVariant = Color(0xFFEFE6D2),
+    onSurfaceVariant = Color(0xFF6B675C),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFFFFDF7),
+    surfaceContainer = Color(0xFFF6EEDC),
+    surfaceContainerHigh = Color(0xFFF0E6D0),
+    outline = Color(0xFFB7AE99),
+    outlineVariant = Color(0xFFDED5BF),
     error = Color(0xFFBA1A1A),
     errorContainer = Color(0xFFFFDAD6)
 )
 
 private val DarkColors = darkColorScheme(
-    primary = DarkPrimary,
-    onPrimary = DarkOnPrimary,
-    primaryContainer = DarkPrimaryContainer,
-    onPrimaryContainer = DarkOnPrimaryContainer,
-    secondary = DarkSecondary,
-    onSecondary = DarkOnSecondary,
-    secondaryContainer = DarkSecondaryContainer,
-    onSecondaryContainer = DarkOnSecondaryContainer,
-    tertiary = DarkTertiary,
-    onTertiary = Color(0xFF3E2E00),
-    tertiaryContainer = DarkTertiaryContainer,
-    onTertiaryContainer = DarkOnTertiaryContainer,
-    background = Color(0xFF0F1511),
-    onBackground = Color(0xFFE0E4DE),
-    surface = Color(0xFF0F1511),
-    onSurface = Color(0xFFE0E4DE),
-    surfaceVariant = Color(0xFF414943),
-    onSurfaceVariant = Color(0xFFC0C9C1),
-    surfaceContainerLow = Color(0xFF171C18),
-    surfaceContainer = Color(0xFF1B211C),
-    surfaceContainerHigh = Color(0xFF262B26),
-    outline = Color(0xFF8A938B),
-    outlineVariant = Color(0xFF414943),
+    primary = Color(0xFF5BD98A),          // mint green
+    onPrimary = Color(0xFF06301A),
+    primaryContainer = Color(0xFF1E5C43), // deep teal green
+    onPrimaryContainer = Color(0xFFCDEFDD),
+    secondary = Color(0xFF8FD3AC),
+    onSecondary = Color(0xFF0B2E1D),
+    secondaryContainer = Color(0xFF24473A),
+    onSecondaryContainer = Color(0xFFD3EDDF),
+    tertiary = Color(0xFFF5A851),         // warm amber
+    onTertiary = Color(0xFF452B06),
+    tertiaryContainer = Color(0xFF7A5218),
+    onTertiaryContainer = Color(0xFFFCEBD8),
+    background = Color(0xFF0C120E),
+    onBackground = Color(0xFFF2F0E9),     // soft off-white
+    surface = Color(0xFF0C120E),
+    onSurface = Color(0xFFF2F0E9),
+    surfaceVariant = Color(0xFF3B453E),
+    onSurfaceVariant = Color(0xFFB9C4B9),
+    surfaceContainerLowest = Color(0xFF080D0A),
+    surfaceContainerLow = Color(0xFF1E2A26), // charcoal surface (карточки)
+    surfaceContainer = Color(0xFF222E29),
+    surfaceContainerHigh = Color(0xFF2A362F),
+    outline = Color(0xFF84918A),
+    outlineVariant = Color(0xFF3B453E),
     error = Color(0xFFFFB4AB),
     errorContainer = Color(0xFF93000A)
 )
 
 private val PoeShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp)
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(36.dp)
 )
 
 private val PoeTypography = Typography(
+    headlineMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 36.sp),
     headlineSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 32.sp),
     titleLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp),
     titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),

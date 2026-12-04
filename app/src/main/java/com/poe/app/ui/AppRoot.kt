@@ -68,7 +68,10 @@ fun AppRoot() {
             Scaffold(
                 bottomBar = {
                     if (showBottomBar) {
-                        NavigationBar {
+                        NavigationBar(
+                            containerColor = com.poe.app.ui.theme.BrandForest,
+                            contentColor = com.poe.app.ui.theme.BrandCream
+                        ) {
                             tabs.forEach { tab ->
                                 NavigationBarItem(
                                     selected = currentRoute == tab.route,
@@ -80,7 +83,14 @@ fun AppRoot() {
                                         }
                                     },
                                     icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                    label = { Text(tab.label) }
+                                    label = { Text(tab.label) },
+                                    colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                                        selectedIconColor = com.poe.app.ui.theme.BrandForest,
+                                        selectedTextColor = com.poe.app.ui.theme.BrandCream,
+                                        indicatorColor = com.poe.app.ui.theme.BrandOrange,
+                                        unselectedIconColor = com.poe.app.ui.theme.BrandCream.copy(alpha = 0.7f),
+                                        unselectedTextColor = com.poe.app.ui.theme.BrandCream.copy(alpha = 0.7f)
+                                    )
                                 )
                             }
                         }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -44,8 +45,10 @@ import com.poe.app.PoeApp
 import com.poe.app.data.model.PlanResult
 import com.poe.app.data.model.ShoppingItem
 import com.poe.app.data.model.productCategoryLabel
+import com.poe.app.ui.IconTile
 import com.poe.app.ui.formatGrams
 import com.poe.app.ui.formatRub
+import com.poe.app.ui.productEmoji
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -128,22 +131,40 @@ fun ShoppingListScreen() {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text("Итого", style = MaterialTheme.typography.titleMedium)
-                            Text(formatRub(plan.totalCost), style = MaterialTheme.typography.titleMedium)
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Собрано", color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
-                                formatRub(checkedSum),
+                                formatRub(plan.totalCost),
+                                style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
-                        Text(
-                            "${plan.storeName} · ${plan.persons} чел. · ${plan.periodDays} дн.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Spacer(Modifier.padding(3.dp))
+                        val checkedCount = plan.shopping.count { it.productId in state.checked }
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = {
+                                if (plan.shopping.isEmpty()) 0f
+                                else checkedCount.toFloat() / plan.shopping.size
+                            },
+                            modifier = Modifier.fillMaxWidth()
                         )
+                        Spacer(Modifier.padding(3.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(
+                                "Собрано: $checkedCount из ${plan.shopping.size} · ${formatRub(checkedSum)}",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Text(
+                                "${plan.storeName} · ${plan.persons} чел. · ${plan.periodDays} дн.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -151,12 +172,18 @@ fun ShoppingListScreen() {
             val grouped = plan.shopping.groupBy { it.category }
             grouped.forEach { (category, items) ->
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        productCategoryLabel(category),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(top = 8.dp)
-                    )
+                    ) {
+                        IconTile(productEmoji(category), size = 34.dp)
+                        Spacer(Modifier.padding(5.dp))
+                        Text(
+                            productCategoryLabel(category),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
                 items(items.size, key = { items[it].productId }) { i ->
                     ShoppingRow(items[i], items[i].productId in state.checked) {

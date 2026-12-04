@@ -9,13 +9,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,15 +27,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.poe.app.PoeApp
 import com.poe.app.data.model.categoryLabel
-import com.poe.app.ui.StaggeredAppear
+import com.poe.app.ui.BudgetRing
 import com.poe.app.ui.CenteredContent
+import com.poe.app.ui.IconTile
+import com.poe.app.ui.StaggeredAppear
 import com.poe.app.ui.formatDayHeader
 import com.poe.app.ui.formatRub
 import com.poe.app.ui.isLandscape
+import com.poe.app.ui.mealEmoji
+import com.poe.app.ui.ringProgressColor
+import java.time.LocalTime
+import kotlin.math.roundToInt
 
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit) {
@@ -53,9 +63,14 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Text("🌱", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(8.dp))
             Text("Плана пока нет", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
-            Text("Пройдите настройку, и мы составим меню, список покупок и смету.")
+            Text(
+                "Пройдите настройку, и мы составим меню, список покупок и смету.",
+                textAlign = TextAlign.Center
+            )
             Spacer(Modifier.height(16.dp))
             Button(onClick = { onNavigate("onboarding") }) { Text("Создать план") }
         }
@@ -64,7 +79,13 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
 
     val today = plan.days.getOrNull(state.todayIndex)
     val remaining = plan.budget - plan.totalCost
-    val periodProgress = ((state.todayIndex + 1).coerceIn(0, plan.periodDays)).toFloat() / plan.periodDays
+    val remainingFraction = if (plan.budget > 0) (remaining / plan.budget).toFloat() else 0f
+    val greeting = when (LocalTime.now().hour) {
+        in 5..11 -> "Доброе утро!"
+        in 12..17 -> "Добрый день!"
+        in 18..22 -> "Добрый вечер!"
+        else -> "Доброй ночи!"
+    }
 
     CenteredContent(maxWidth = if (isLandscape()) 720.dp else 600.dp) {
         Column(
@@ -74,73 +95,114 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Меню на сегодня", style = MaterialTheme.typography.headlineSmall)
+            // Приветствие
+            Column {
+                Text(greeting, style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "Давайте накормим ваши цели сегодня 🌱",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
 
             var cardIndex = 0
 
-            // Бюджет
+            // Кольцо бюджета
             StaggeredAppear(index = cardIndex++) {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Бюджет", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(formatRub(plan.budget))
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Смета (${plan.storeName})", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(formatRub(plan.totalCost))
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Остаток", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(
+                        Modifier.fillMaxWidth().padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        BudgetRing(
+                            progress = remainingFraction.coerceIn(0f, 1f),
+                            progressColor = ringProgressColor(remainingFraction)
+                        ) {
+                            Text(
+                                "Остаток",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             Text(
                                 formatRub(remaining),
-                                color = if (remaining >= 0) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = if (remaining >= 0) MaterialTheme.colorScheme.onSurface
+                                else MaterialTheme.colorScheme.error
+                            )
+                            Text(
+                                "от ${formatRub(plan.budget)}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                if (remainingFraction >= 0)
+                                    "${(remainingFraction * 100).roundToInt()}% осталось"
+                                else "бюджет превышен",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = ringProgressColor(remainingFraction)
                             )
                         }
+                        Spacer(Modifier.height(14.dp))
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    "Смета",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(formatRub(plan.totalCost), style = MaterialTheme.typography.titleMedium)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    "Магазин",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(plan.storeName, style = MaterialTheme.typography.titleMedium)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    "День",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    "${(state.todayIndex + 1).coerceIn(1, plan.periodDays)} из ${plan.periodDays}",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            }
+                        }
                         if (!plan.budgetMet) {
+                            Spacer(Modifier.height(8.dp))
                             Text(
                                 "Смета превышает бюджет — показан минимально возможный вариант.",
                                 color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
                 }
             }
 
-            // Прогресс периода
-            StaggeredAppear(index = cardIndex++) {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val dayNum = (state.todayIndex + 1).coerceIn(1, plan.periodDays)
-                        Text("День $dayNum из ${plan.periodDays}")
-                        LinearProgressIndicator(
-                            progress = { periodProgress },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Text(
-                            "Период с ${plan.startDate.split("-").reversed().joinToString(".")}, " +
-                                    "${plan.persons} чел., ${plan.storeName}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            // Предупреждения
+            // Подсказки-предупреждения (стиль «Insight» из референсов)
             plan.warnings.forEach { w ->
                 StaggeredAppear(index = cardIndex++) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     ) {
-                        Text(w, Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall)
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconTile("💡", size = 40.dp, background = MaterialTheme.colorScheme.surfaceContainerLowest)
+                            Spacer(Modifier.width(12.dp))
+                            Text(w, style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 }
             }
@@ -149,54 +211,81 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             if (today == null) {
                 Text("Период плана уже завершён. Создайте новый план в настройках.")
             } else {
-                Text(
-                    formatDayHeader(today.date),
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Меню на сегодня", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        formatDayHeader(today.date),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 today.meals.forEach { meal ->
                     StaggeredAppear(index = cardIndex++) {
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(14.dp)) {
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { onNavigate("recipe/${meal.recipeId}") }
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                IconTile(mealEmoji(meal.category))
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
                                     Text(
                                         categoryLabel(meal.category),
-                                        style = MaterialTheme.typography.labelMedium,
+                                        style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.primary
                                     )
+                                    Text(meal.recipeName, style = MaterialTheme.typography.titleSmall)
                                     Text(
-                                        "${meal.kcal.toInt()} ккал · ${formatRub(meal.cost * plan.persons * today.portionFactor)}",
-                                        style = MaterialTheme.typography.labelMedium,
+                                        "${meal.kcal.toInt()} ккал · ${meal.cuisine}",
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                Text(meal.recipeName, style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    meal.cuisine,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        formatRub(meal.cost * plan.persons * today.portionFactor),
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }
                 }
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+                    )
                 ) {
-                    Text(
-                        "Итого на человека: ${today.kcalPerPerson.toInt()} ккал",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        "норма ${today.kcalNormPerPerson.toInt()} ккал",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "Итого на человека",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            "${today.kcalPerPerson.toInt()} ккал из ${today.kcalNormPerPerson.toInt()}",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
                 }
             }
+            Spacer(Modifier.height(8.dp))
         }
     }
 }

@@ -9,6 +9,8 @@ import com.poe.app.data.price.PriceSource
 import com.poe.app.data.price.PriceUpdater
 import com.poe.app.data.price.RemotePriceSource
 import com.poe.app.data.price.PriceUpdateWorker
+import com.poe.app.data.web.RussianFoodSite
+import com.poe.app.data.web.WebRecipeRepository
 import com.poe.app.planner.Planner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +24,7 @@ class AppContainer(app: PoeApp) {
     val plans: PlanRepository = PlanRepository(db)
     val priceSource: PriceSource = RemotePriceSource()
     val priceUpdater: PriceUpdater = PriceUpdater(priceSource, app)
+    val webRecipes: WebRecipeRepository = WebRecipeRepository(listOf(RussianFoodSite()))
     val seeder: AssetSeeder = AssetSeeder(app, db)
 }
 

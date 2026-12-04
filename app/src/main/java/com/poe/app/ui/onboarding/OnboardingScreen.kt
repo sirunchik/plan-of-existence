@@ -141,9 +141,16 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     Text("Назад")
                 }
                 if (vm.step < 6) {
-                    Button(onClick = { vm.next() }) { Text("Далее") }
+                    Button(
+                        onClick = { vm.next() },
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                    ) { Text("Далее") }
                 } else {
-                    Button(onClick = { vm.finish(onFinished) }, enabled = !vm.generating) {
+                    Button(
+                        onClick = { vm.finish(onFinished) },
+                        enabled = !vm.generating,
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                    ) {
                         if (vm.generating) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),

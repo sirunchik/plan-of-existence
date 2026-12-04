@@ -1,5 +1,6 @@
 package com.poe.app.ui.calendar
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,11 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +24,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -33,7 +36,9 @@ import com.poe.app.AppContainer
 import com.poe.app.PoeApp
 import com.poe.app.data.model.PlanResult
 import com.poe.app.data.model.categoryLabel
+import com.poe.app.ui.IconTile
 import com.poe.app.ui.formatDayHeader
+import com.poe.app.ui.mealEmoji
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -79,29 +84,47 @@ fun CalendarScreen(onRecipeClick: (String) -> Unit) {
                 Column(Modifier.padding(14.dp)) {
                     Row(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            "День ${day.dayIndex + 1} · ${formatDayHeader(day.date)}",
-                            style = MaterialTheme.typography.titleSmall
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                    .background(MaterialTheme.colorScheme.primary),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "${day.dayIndex + 1}",
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                            }
+                            Spacer(Modifier.padding(4.dp))
+                            Text(
+                                formatDayHeader(day.date),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                        }
                         Text(
                             "${day.kcalPerPerson.toInt()} ккал",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Spacer(Modifier.height(6.dp))
-                    day.meals.forEachIndexed { i, meal ->
-                        if (i > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                    Spacer(Modifier.height(8.dp))
+                    day.meals.forEach { meal ->
                         Row(
                             Modifier
                                 .fillMaxWidth()
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
                                 .clickable { onRecipeClick(meal.recipeId) }
-                                .padding(vertical = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                                .padding(vertical = 6.dp, horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            IconTile(mealEmoji(meal.category), size = 38.dp)
+                            Spacer(Modifier.padding(5.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     categoryLabel(meal.category),
