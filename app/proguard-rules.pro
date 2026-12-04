@@ -1,0 +1,5 @@
+-keep class com.poe.app.data.model.** { *; }
+-keep class com.poe.app.data.price.PriceFile { *; }
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn retrofit2.**

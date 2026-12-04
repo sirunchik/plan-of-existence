@@ -1,0 +1,9 @@
+# Android / Gradle
+*.iml
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+.cxx/
+.kotlin/
