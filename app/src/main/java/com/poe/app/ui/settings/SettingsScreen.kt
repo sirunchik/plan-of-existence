@@ -41,11 +41,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.poe.app.PoeApp
-import com.poe.app.data.model.EQUIPMENT_CATALOG
 import com.poe.app.data.model.categoryLabel
 import com.poe.app.ui.CenteredContent
+import com.poe.app.ui.DayPickerChips
+import com.poe.app.ui.EquipmentPicker
 import com.poe.app.ui.isLandscape
 import com.poe.app.ui.onboarding.ALLERGENS
+import com.poe.app.ui.planDates
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -176,18 +178,29 @@ fun SettingsScreen(onReset: () -> Unit) {
                     }
                 }
                 Text("Кухонные инструменты", style = MaterialTheme.typography.labelLarge)
-                EQUIPMENT_CATALOG.forEach { eq ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = eq.id in settings.equipment,
-                            onCheckedChange = { checked ->
-                                val e = if (checked) settings.equipment + eq.id else settings.equipment - eq.id
-                                vm.save(settings.copy(equipment = e))
-                            }
-                        )
-                        Text(eq.label)
+                EquipmentPicker(
+                    selected = settings.equipment,
+                    onToggle = { id ->
+                        val e = if (id in settings.equipment) settings.equipment - id
+                        else settings.equipment + id
+                        vm.save(settings.copy(equipment = e))
                     }
-                }
+                )
+                Text("Дни без плана", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    "Снимите отметку с дней, когда не готовите (кафе, гости).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                DayPickerChips(
+                    dates = planDates(settings.startDate, settings.periodDays),
+                    excluded = settings.excludedDates,
+                    onToggle = { iso ->
+                        val e = if (iso in settings.excludedDates) settings.excludedDates - iso
+                        else settings.excludedDates + iso
+                        vm.save(settings.copy(excludedDates = e))
+                    }
+                )
 
                 ExposedDropdownMenuBox(
                     expanded = storeMenuExpanded,

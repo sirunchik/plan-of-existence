@@ -18,7 +18,13 @@ val EQUIPMENT_CATALOG = listOf(
     Equipment("baking_form", "Форма для запекания", listOf("в форму", "форму смаз", "смазать форму", "форму для запекания", "выпекать в")),
     Equipment("food_processor", "Кухонный комбайн", listOf("комбайн")),
     Equipment("juicer", "Соковыжималка", listOf("соковыжималк")),
-    Equipment("toaster", "Тостер", listOf("тостер"))
+    Equipment("toaster", "Тостер", listOf("тостер")),
+    Equipment("microwave", "Микроволновка", listOf("микроволнов", "свч")),
+    Equipment("air_fryer", "Аэрогриль", listOf("аэрогрил")),
+    Equipment("pressure_cooker", "Скороварка", listOf("скоровар")),
+    Equipment("electric_grill", "Электрогриль", listOf("электрогрил")),
+    Equipment("rice_cooker", "Рисоварка", listOf("рисоварк")),
+    Equipment("waffle_maker", "Вафельница", listOf("вафельниц"))
 )
 
 /** Базовый набор, который есть почти на каждой кухне (выбран по умолчанию). */

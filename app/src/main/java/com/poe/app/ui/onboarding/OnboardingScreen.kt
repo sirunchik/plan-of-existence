@@ -56,12 +56,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.poe.app.PoeApp
-import com.poe.app.data.model.EQUIPMENT_CATALOG
 import com.poe.app.data.model.categoryLabel
+import com.poe.app.ui.DayPickerChips
+import com.poe.app.ui.EquipmentPicker
 import com.poe.app.ui.isLandscape
 
 private val STEP_TITLES = listOf(
-    "Бюджет", "Период", "Сколько человек?", "Приёмы пищи", "Исключения", "Инструменты", "Магазин"
+    "Бюджет", "Период", "Дни питания", "Сколько человек?", "Приёмы пищи",
+    "Исключения", "Инструменты", "Магазин"
 )
 
 @Composable
@@ -71,7 +73,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     val vm: OnboardingViewModel = viewModel(factory = OnboardingViewModel.factory(container))
 
     val progress by animateFloatAsState(
-        targetValue = (vm.step + 1) / 7f,
+        targetValue = (vm.step + 1) / 8f,
         animationSpec = tween(400),
         label = "stepProgress"
     )
@@ -87,7 +89,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
             Text("Plan of Existence", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Шаг ${vm.step + 1} из 7 — ${STEP_TITLES[vm.step]}",
+                "Шаг ${vm.step + 1} из 8 — ${STEP_TITLES[vm.step]}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -120,11 +122,12 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     when (step) {
                         0 -> BudgetStep(vm)
                         1 -> PeriodStep(vm)
-                        2 -> PersonsStep(vm)
-                        3 -> MealsStep(vm)
-                        4 -> ExclusionsStep(vm)
-                        5 -> EquipmentStep(vm)
-                        6 -> StoreStep(vm)
+                        2 -> DaysStep(vm)
+                        3 -> PersonsStep(vm)
+                        4 -> MealsStep(vm)
+                        5 -> ExclusionsStep(vm)
+                        6 -> EquipmentStep(vm)
+                        7 -> StoreStep(vm)
                     }
                     vm.error?.let {
                         Spacer(Modifier.height(12.dp))
@@ -140,7 +143,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                 OutlinedButton(onClick = { vm.back() }, enabled = vm.step > 0 && !vm.generating) {
                     Text("Назад")
                 }
-                if (vm.step < 6) {
+                if (vm.step < 7) {
                     Button(
                         onClick = { vm.next() },
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
@@ -216,6 +219,39 @@ private fun PeriodStep(vm: OnboardingViewModel) {
             label = { Text("Дата конца (дд.мм.гггг)") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun DaysStep(vm: OnboardingViewModel) {
+    Text(
+        "Отметьте дни, на которые нужен план. Снимите отметку, если в этот день " +
+                "не готовите — например, идёте в кафе.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Spacer(Modifier.height(10.dp))
+    val dates = vm.currentDates()
+    if (dates.isEmpty()) {
+        Text(
+            "Сначала укажите корректные даты периода на предыдущем шаге.",
+            color = MaterialTheme.colorScheme.error
+        )
+    } else {
+        DayPickerChips(
+            dates = dates,
+            excluded = vm.excludedDates,
+            onToggle = { vm.toggleDay(it) }
+        )
+        Spacer(Modifier.height(8.dp))
+        val planned = dates.count {
+            it.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE) !in vm.excludedDates
+        }
+        Text(
+            "Планируем $planned из ${dates.size} дн.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }
@@ -327,27 +363,18 @@ private fun ExclusionsStep(vm: OnboardingViewModel) {
 @Composable
 private fun EquipmentStep(vm: OnboardingViewModel) {
     Text(
-        "Отметьте, что есть на вашей кухне — рецепты с недоступной техникой исключим.",
+        "Нажимайте на иконки техники, которая есть на вашей кухне, — " +
+                "рецепты с недоступной исключим.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
-    Spacer(Modifier.height(8.dp))
-    EQUIPMENT_CATALOG.forEach { eq ->
-        Card(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Checkbox(
-                    checked = eq.id in vm.equipment,
-                    onCheckedChange = { checked ->
-                        vm.equipment = if (checked) vm.equipment + eq.id else vm.equipment - eq.id
-                    }
-                )
-                Text(eq.label, style = MaterialTheme.typography.bodyLarge)
-            }
+    Spacer(Modifier.height(12.dp))
+    EquipmentPicker(
+        selected = vm.equipment,
+        onToggle = { id ->
+            vm.equipment = if (id in vm.equipment) vm.equipment - id else vm.equipment + id
         }
-    }
+    )
 }
 
 @Composable

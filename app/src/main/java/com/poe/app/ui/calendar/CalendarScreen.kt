@@ -114,6 +114,17 @@ fun CalendarScreen(onRecipeClick: (String) -> Unit) {
                         )
                     }
                     Spacer(Modifier.height(8.dp))
+                    if (day.meals.isEmpty()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconTile("🎉", size = 38.dp)
+                            Spacer(Modifier.padding(5.dp))
+                            Text(
+                                "Свободный день — план не нужен",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                     day.meals.forEach { meal ->
                         Row(
                             Modifier

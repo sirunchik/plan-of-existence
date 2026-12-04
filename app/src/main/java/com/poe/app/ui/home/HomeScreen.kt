@@ -210,6 +210,29 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             // Меню сегодня
             if (today == null) {
                 Text("Период плана уже завершён. Создайте новый план в настройках.")
+            } else if (today.meals.isEmpty()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+                    )
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconTile("🎉", size = 44.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("Свободный день!", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "На сегодня план не нужен — например, вы в кафе.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
             } else {
                 Row(
                     Modifier.fillMaxWidth(),

@@ -1,10 +1,14 @@
 package com.poe.app.data.web
 
 import org.jsoup.nodes.Document
+import java.net.URLEncoder
 
 /**
  * Парсер russianfood.com.
- * Поиск: /search/simple/index.php?keys=... → ссылки /recipes/recipe.php?rid=...
+ *
+ * Поиск: GET /search/simple/index.php?ssgrtype=bytype&sskw_title=<query>
+ * ВАЖНО: сайт принимает запрос в windows-1251 URL-кодировке (UTF-8 даёт «ничего не найдено»).
+ * Результаты: td.rcp_wi_title a (название + ссылка recipe.php?rid=...).
  * Страница рецепта (windows-1251, jsoup определяет по meta):
  *   название — h1.title
  *   ингредиенты — tr[class^=ingr_tr] td span ("Название - количество")
@@ -15,21 +19,25 @@ class RussianFoodSite : RecipeSite {
     override val baseUrl = "https://www.russianfood.com"
 
     override fun searchUrl(query: String): String =
-        "$baseUrl/search/simple/index.php?keys=" + java.net.URLEncoder.encode(query, "UTF-8")
+        "$baseUrl/search/simple/index.php?ssgrtype=bytype&sskw_title=" +
+                URLEncoder.encode(query, "windows-1251")
 
     override fun parseSearchResults(doc: Document, query: String): List<String> {
         val words = query.lowercase()
             .split(Regex("[^а-яёa-z0-9]+"))
             .filter { it.length > 2 }
-        return doc.select("a[href*=/recipes/recipe.php?rid=]")
+        // Только блок результатов (td.rcp_wi_title), сайдбар «Новые рецепты» игнорируем
+        val results = doc.select("td.rcp_wi_title a[href*=recipe.php?rid=]")
             .map { a ->
-                val text = a.text().lowercase()
-                val score = words.count { text.contains(it) }
+                val title = a.text().lowercase()
+                val score = words.count { title.contains(it) }
                 a.attr("abs:href") to score
             }
             .filter { it.first.isNotBlank() }
-            .groupBy({ it.first }, { it.second })
-            .map { (url, scores) -> url to (scores.maxOrNull() ?: 0) }
+            .distinctBy { it.first }
+        // Берём только релевантные (хотя бы одно значимое слово совпало)
+        return results
+            .filter { it.second > 0 }
             .sortedByDescending { it.second }
             .map { it.first }
             .take(3)

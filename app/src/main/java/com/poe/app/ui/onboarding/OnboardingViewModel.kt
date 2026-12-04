@@ -42,24 +42,27 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
     var customStart by mutableStateOf("")
     var customEnd by mutableStateOf("")
 
-    // Шаг 3: люди
+    // Шаг 3: дни, на которые план не нужен (ISO-даты)
+    var excludedDates by mutableStateOf(setOf<String>())
+
+    // Шаг 4: люди
     var adults by mutableStateOf(1)
     var kids by mutableStateOf(0)
 
-    // Шаг 4: приёмы пищи
+    // Шаг 5: приёмы пищи
     var meals by mutableStateOf(setOf("breakfast", "lunch", "dinner"))
 
-    // Шаг 5: исключения
+    // Шаг 6: исключения
     var allergens by mutableStateOf(setOf<String>())
     var excludedInput by mutableStateOf("")
     var excludedProducts by mutableStateOf(listOf<String>())
     var vegOnly by mutableStateOf(false)
     var budgetOnly by mutableStateOf(false)
 
-    // Шаг 6: кухонные инструменты
+    // Шаг 7: кухонные инструменты
     var equipment by mutableStateOf(com.poe.app.data.model.DEFAULT_EQUIPMENT)
 
-    // Шаг 7: магазин — подписываемся на Flow, чтобы список появился,
+    // Шаг 8: магазин — подписываемся на Flow, чтобы список появился,
     // как только сидер закончит загрузку базы из assets
     val stores: StateFlow<List<StoreEntity>> = container.db.storeDao().observeAll()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -82,7 +85,26 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
 
     fun next() {
         error = validateStep(step)
-        if (error == null && step < 6) step++
+        if (error == null && step < 7) step++
+    }
+
+    fun toggleDay(iso: String) {
+        excludedDates = if (iso in excludedDates) excludedDates - iso else excludedDates + iso
+    }
+
+    /** Даты выбранного периода (для шага «Дни питания»). */
+    fun currentDates(): List<java.time.LocalDate> {
+        val fmt = DateTimeFormatter.ISO_LOCAL_DATE
+        return if (periodDays == -1) {
+            val start = parseDate(customStart) ?: return emptyList()
+            val end = parseDate(customEnd) ?: return emptyList()
+            if (end.isBefore(start)) return emptyList()
+            val days = (ChronoUnit.DAYS.between(start, end) + 1).toInt().coerceAtMost(62)
+            (0 until days).map { start.plusDays(it.toLong()) }
+        } else {
+            val start = LocalDate.now()
+            (0 until periodDays).map { start.plusDays(it.toLong()) }
+        }
     }
 
     fun back() {
@@ -106,9 +128,15 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
         0 -> if ((budgetText.replace(",", ".").toDoubleOrNull() ?: 0.0) <= 0)
             "Введите бюджет больше нуля" else null
         1 -> if (periodDays == -1) validateCustomDates() else null
-        2 -> if (adults + kids <= 0) "Укажите хотя бы одного человека" else null
-        3 -> if (meals.isEmpty()) "Выберите хотя бы один приём пищи" else null
-        6 -> if (stores.value.isEmpty()) "Список магазинов ещё загружается…" else null
+        2 -> {
+            val dates = currentDates()
+            if (dates.isNotEmpty() && dates.all { it.format(DateTimeFormatter.ISO_LOCAL_DATE) in excludedDates })
+                "Вы исключили все дни — планировать нечего"
+            else null
+        }
+        3 -> if (adults + kids <= 0) "Укажите хотя бы одного человека" else null
+        4 -> if (meals.isEmpty()) "Выберите хотя бы один приём пищи" else null
+        7 -> if (stores.value.isEmpty()) "Список магазинов ещё загружается…" else null
         else -> null
     }
 
@@ -136,7 +164,7 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun finish(onDone: () -> Unit) {
-        error = validateStep(6)
+        error = validateStep(7)
         if (error != null) return
         generating = true
         viewModelScope.launch {
@@ -146,6 +174,9 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
             val days = if (isCustom) {
                 (ChronoUnit.DAYS.between(start, parseDate(customEnd)!!) + 1).toInt()
             } else periodDays
+            val validDates = (0 until days)
+                .map { start.plusDays(it.toLong()).format(fmt) }
+                .toSet()
 
             val settings = UserSettings(
                 onboardingDone = true,
@@ -160,6 +191,7 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
                 vegOnly = vegOnly,
                 budgetOnly = budgetOnly,
                 equipment = equipment,
+                excludedDates = excludedDates.filter { it in validDates }.toSet(),
                 storeId = storeId,
                 kcalAdult = container.prefs.current().kcalAdult,
                 kcalChild = container.prefs.current().kcalChild,

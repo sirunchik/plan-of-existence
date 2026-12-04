@@ -66,6 +66,19 @@ class Planner(private val db: AppDatabase) {
         val days = mutableListOf<PlanDay>()
 
         for (dayIndex in 0 until s.periodDays) {
+            val date = startDate.plusDays(dayIndex.toLong())
+            // День, на который план не нужен (кафе, гости и т.п.)
+            if (date.format(dateFmt) in s.excludedDates) {
+                days += PlanDay(
+                    date = date.format(dateFmt),
+                    dayIndex = dayIndex,
+                    meals = emptyList(),
+                    portionFactor = 1.0,
+                    kcalPerPerson = 0.0,
+                    kcalNormPerPerson = perPersonNorm
+                )
+                continue
+            }
             val meals = mutableListOf<MealEntry>()
             val todayCuisines = mutableSetOf<String>()
             for (cat in enabledMeals) {

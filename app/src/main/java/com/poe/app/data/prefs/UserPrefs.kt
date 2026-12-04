@@ -36,7 +36,8 @@ data class UserSettings(
     val pricesUrl: String = DEFAULT_PRICES_URL,
     val pricesUpdatedAt: String = "",
     val checkedItems: Set<String> = emptySet(),
-    val themeMode: String = "system" // system / light / dark
+    val themeMode: String = "system", // system / light / dark
+    val excludedDates: Set<String> = emptySet() // ISO-даты, на которые план не нужен
 ) {
     val persons: Int get() = adults + kids
     val dailyKcalNorm: Double get() = (adults * kcalAdult + kids * kcalChild).toDouble()
@@ -64,6 +65,7 @@ class UserPrefs(private val context: Context) {
         val pricesUpdatedAt = stringPreferencesKey("prices_updated_at")
         val checkedItems = stringSetPreferencesKey("checked_items")
         val themeMode = stringPreferencesKey("theme_mode")
+        val excludedDates = stringSetPreferencesKey("excluded_dates")
     }
 
     val settings: Flow<UserSettings> = context.dataStore.data.map { p ->
@@ -86,7 +88,8 @@ class UserPrefs(private val context: Context) {
             pricesUrl = p[K.pricesUrl] ?: DEFAULT_PRICES_URL,
             pricesUpdatedAt = p[K.pricesUpdatedAt] ?: "",
             checkedItems = p[K.checkedItems] ?: emptySet(),
-            themeMode = p[K.themeMode] ?: "system"
+            themeMode = p[K.themeMode] ?: "system",
+            excludedDates = p[K.excludedDates] ?: emptySet()
         )
     }
 
@@ -113,6 +116,7 @@ class UserPrefs(private val context: Context) {
             p[K.pricesUpdatedAt] = s.pricesUpdatedAt
             p[K.checkedItems] = s.checkedItems
             p[K.themeMode] = s.themeMode
+            p[K.excludedDates] = s.excludedDates
         }
     }
 

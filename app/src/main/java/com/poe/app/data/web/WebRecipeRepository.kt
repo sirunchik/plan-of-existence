@@ -43,7 +43,7 @@ class WebRecipeRepository(private val sites: List<RecipeSite>) {
                 lastError = e
             }
         }
-        throw lastError ?: IllegalStateException("Рецепт не найден")
+        throw lastError ?: IllegalStateException("Похожий рецепт на сайте не найден")
     }
 
     private fun fetch(url: String): Document {
