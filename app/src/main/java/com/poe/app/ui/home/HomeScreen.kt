@@ -1,6 +1,7 @@
 package com.poe.app.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +27,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -95,14 +97,39 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Приветствие
-            Column {
-                Text(greeting, style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "Давайте накормим ваши цели сегодня 🌱",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            // Приветствие — градиентный хиро-блок
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                    .background(
+                        androidx.compose.ui.graphics.Brush.linearGradient(
+                            listOf(
+                                com.poe.app.ui.theme.BrandForest,
+                                com.poe.app.ui.theme.BrandGreen
+                            )
+                        )
+                    )
+                    .padding(20.dp)
+            ) {
+                Column {
+                    Text(
+                        "🌿 Plan of Existence",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = androidx.compose.ui.graphics.Color(0xFFCDEEDD)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        greeting,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = androidx.compose.ui.graphics.Color.White
+                    )
+                    Text(
+                        "Давайте накормим ваши цели сегодня",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = androidx.compose.ui.graphics.Color(0xFFE4F4EA)
+                    )
+                }
             }
 
             var cardIndex = 0
@@ -119,7 +146,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                             progressColor = ringProgressColor(remainingFraction)
                         ) {
                             Text(
-                                "Остаток",
+                                "Останется",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -130,13 +157,14 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                                 else MaterialTheme.colorScheme.error
                             )
                             Text(
-                                "от ${formatRub(plan.budget)}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                "после покупок по плану",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
                             )
                             Text(
                                 if (remainingFraction >= 0)
-                                    "${(remainingFraction * 100).roundToInt()}% осталось"
+                                    "${(remainingFraction * 100).roundToInt()}% бюджета"
                                 else "бюджет превышен",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = ringProgressColor(remainingFraction)
@@ -149,7 +177,15 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    "Смета",
+                                    "Бюджет",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(formatRub(plan.budget), style = MaterialTheme.typography.titleMedium)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    "Смета покупок",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -163,18 +199,16 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                                 )
                                 Text(plan.storeName, style = MaterialTheme.typography.titleMedium)
                             }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    "День",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    "${(state.todayIndex + 1).coerceIn(1, plan.periodDays)} из ${plan.periodDays}",
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                            }
                         }
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            "Из бюджета ${formatRub(plan.budget)} вычтена смета ${formatRub(plan.totalCost)} — " +
+                                    "столько стоят все продукты из списка покупок на ${plan.periodDays} дн. " +
+                                    "Точные цены — на вкладке «Покупки».",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
                         if (!plan.budgetMet) {
                             Spacer(Modifier.height(8.dp))
                             Text(

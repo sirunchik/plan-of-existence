@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,8 +58,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.poe.app.PoeApp
 import com.poe.app.data.model.categoryLabel
-import com.poe.app.ui.DayPickerChips
+import com.poe.app.ui.DayPickerGrid
+import com.poe.app.ui.EmojiTilePicker
 import com.poe.app.ui.EquipmentPicker
+import com.poe.app.ui.GradientButton
 import com.poe.app.ui.isLandscape
 
 private val STEP_TITLES = listOf(
@@ -138,31 +141,35 @@ fun OnboardingScreen(onFinished: () -> Unit) {
 
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedButton(onClick = { vm.back() }, enabled = vm.step > 0 && !vm.generating) {
-                    Text("Назад")
-                }
-                if (vm.step < 7) {
-                    Button(
-                        onClick = { vm.next() },
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
-                    ) { Text("Далее") }
-                } else {
-                    Button(
-                        onClick = { vm.finish(onFinished) },
+                if (vm.step > 0) {
+                    OutlinedButton(
+                        onClick = { vm.back() },
                         enabled = !vm.generating,
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
                     ) {
+                        Text("Назад")
+                    }
+                } else {
+                    Spacer(Modifier.width(1.dp))
+                }
+                if (vm.step < 7) {
+                    GradientButton(text = "Далее", onClick = { vm.next() })
+                } else {
+                    GradientButton(
+                        text = "Составить план",
+                        onClick = { vm.finish(onFinished) },
+                        enabled = !vm.generating
+                    ) {
                         if (vm.generating) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(18.dp).padding(end = 8.dp),
                                 strokeWidth = 2.dp,
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
-                            Spacer(Modifier.width(8.dp))
                         }
-                        Text("Составить план")
                     }
                 }
             }
@@ -190,19 +197,19 @@ private fun BudgetStep(vm: OnboardingViewModel) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PeriodStep(vm: OnboardingViewModel) {
-    val options = listOf(3 to "3 дня", 7 to "Неделя", 14 to "2 недели", 30 to "Месяц", -1 to "Произвольно")
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { (days, label) ->
-            FilterChip(
-                selected = vm.periodDays == days,
-                onClick = { vm.periodDays = days },
-                label = { Text(label) },
-                leadingIcon = if (vm.periodDays == days) {
-                    { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                } else null
-            )
-        }
-    }
+    val options = listOf(
+        Triple("⚡", "3 дня", 3),
+        Triple("📅", "Неделя", 7),
+        Triple("🗓️", "2 недели", 14),
+        Triple("🌙", "Месяц", 30),
+        Triple("✏️", "Произвольно", -1)
+    )
+    EmojiTilePicker(
+        items = options.map { (emoji, label, days) ->
+            Triple(emoji, label, vm.periodDays == days)
+        },
+        onToggle = { index -> vm.periodDays = options[index].third }
+    )
     if (vm.periodDays == -1) {
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
@@ -239,7 +246,7 @@ private fun DaysStep(vm: OnboardingViewModel) {
             color = MaterialTheme.colorScheme.error
         )
     } else {
-        DayPickerChips(
+        DayPickerGrid(
             dates = dates,
             excluded = vm.excludedDates,
             onToggle = { vm.toggleDay(it) }
@@ -290,39 +297,43 @@ private fun PersonCounter(label: String, value: Int, onChange: (Int) -> Unit) {
 
 @Composable
 private fun MealsStep(vm: OnboardingViewModel) {
-    listOf("breakfast", "lunch", "dinner", "snack").forEach { cat ->
-        Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Checkbox(
-                    checked = cat in vm.meals,
-                    onCheckedChange = { checked ->
-                        vm.meals = if (checked) vm.meals + cat else vm.meals - cat
-                    }
-                )
-                Text(categoryLabel(cat), style = MaterialTheme.typography.bodyLarge)
-            }
+    val options = listOf(
+        Triple("breakfast", "🍳", "Завтрак"),
+        Triple("lunch", "🍲", "Обед"),
+        Triple("dinner", "🍽️", "Ужин"),
+        Triple("snack", "🍎", "Перекус")
+    )
+    EmojiTilePicker(
+        items = options.map { (id, emoji, label) -> Triple(emoji, label, id in vm.meals) },
+        onToggle = { index ->
+            val id = options[index].first
+            vm.meals = if (id in vm.meals) vm.meals - id else vm.meals + id
         }
-    }
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExclusionsStep(vm: OnboardingViewModel) {
-    Text("Аллергены", style = MaterialTheme.typography.titleSmall)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ALLERGENS.forEach { (id, label) ->
-            FilterChip(
-                selected = id in vm.allergens,
-                onClick = {
-                    vm.allergens = if (id in vm.allergens) vm.allergens - id else vm.allergens + id
-                },
-                label = { Text(label) }
-            )
-        }
-    }
+    Text("Аллергены — отметьте, что исключить", style = MaterialTheme.typography.titleSmall)
+    Spacer(Modifier.height(8.dp))
+    val allergenEmoji = mapOf(
+        "gluten" to "🌾", "milk" to "🥛", "egg" to "🥚", "fish" to "🐟",
+        "shellfish" to "🦐", "soy" to "🫘", "nuts" to "🥜", "honey" to "🍯"
+    )
+    EmojiTilePicker(
+        items = ALLERGENS.map { (id, label) ->
+            Triple(allergenEmoji[id] ?: "⚠️", label, id in vm.allergens)
+        },
+        onToggle = { index ->
+            val id = ALLERGENS[index].first
+            vm.allergens = if (id in vm.allergens) vm.allergens - id else vm.allergens + id
+        },
+        tileWidth = 96.dp,
+        tileHeight = 88.dp,
+        selectedContainer = MaterialTheme.colorScheme.errorContainer,
+        selectedBorder = MaterialTheme.colorScheme.error
+    )
     Spacer(Modifier.height(16.dp))
     Text("Исключить продукты", style = MaterialTheme.typography.titleSmall)
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -398,11 +409,21 @@ private fun StoreStep(vm: OnboardingViewModel) {
         }
     }
     stores.forEach { store ->
+        val selected = vm.storeId == store.id
+        val borderColor by androidx.compose.animation.animateColorAsState(
+            targetValue = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.outlineVariant,
+            animationSpec = tween(250), label = "storeBorder"
+        )
         Card(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            colors = if (vm.storeId == store.id) CardDefaults.cardColors(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+                .border(2.dp, borderColor, MaterialTheme.shapes.medium),
+            colors = if (selected) CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer
-            ) else CardDefaults.cardColors()
+            ) else CardDefaults.cardColors(),
+            onClick = { vm.storeId = store.id }
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -416,10 +437,9 @@ private fun StoreStep(vm: OnboardingViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                androidx.compose.material3.RadioButton(
-                    selected = vm.storeId == store.id,
-                    onClick = { vm.storeId = store.id }
-                )
+                if (selected) {
+                    Text("✓", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+                }
             }
         }
     }

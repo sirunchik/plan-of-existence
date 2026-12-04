@@ -43,7 +43,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.poe.app.PoeApp
 import com.poe.app.data.model.categoryLabel
 import com.poe.app.ui.CenteredContent
-import com.poe.app.ui.DayPickerChips
+import com.poe.app.ui.DayPickerGrid
+import com.poe.app.ui.EmojiTilePicker
 import com.poe.app.ui.EquipmentPicker
 import com.poe.app.ui.isLandscape
 import com.poe.app.ui.onboarding.ALLERGENS
@@ -97,19 +98,21 @@ fun SettingsScreen(onReset: () -> Unit) {
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Оформление", style = MaterialTheme.typography.titleSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        "system" to "Как в системе",
-                        "light" to "Светлая",
-                        "dark" to "Тёмная"
-                    ).forEach { (mode, label) ->
-                        FilterChip(
-                            selected = settings.themeMode == mode,
-                            onClick = { vm.save(settings.copy(themeMode = mode)) },
-                            label = { Text(label) }
-                        )
-                    }
-                }
+                val themeOptions = listOf(
+                    Triple("⚙️", "Как в системе", "system"),
+                    Triple("☀️", "Светлая", "light"),
+                    Triple("🌙", "Тёмная", "dark")
+                )
+                EmojiTilePicker(
+                    items = themeOptions.map { (emoji, label, mode) ->
+                        Triple(emoji, label, settings.themeMode == mode)
+                    },
+                    onToggle = { index ->
+                        vm.save(settings.copy(themeMode = themeOptions[index].third))
+                    },
+                    tileWidth = 104.dp,
+                    tileHeight = 88.dp
+                )
             }
         }
 
@@ -192,7 +195,7 @@ fun SettingsScreen(onReset: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                DayPickerChips(
+                DayPickerGrid(
                     dates = planDates(settings.startDate, settings.periodDays),
                     excluded = settings.excludedDates,
                     onToggle = { iso ->
